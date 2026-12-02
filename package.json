@@ -1,11 +1,13 @@
 {
-  "name": "sql-academy",
-  "version": "1.0.0",
+  "name": "sql-praktikum",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test:curriculum": "node scripts/smoke-test.mjs && node scripts/cumulative-checkpoints-test.mjs && node scripts/textbook-labs-test.mjs",
-    "test:browser": "node scripts/browser-smoke.mjs"
+    "build": "node scripts/build-praktikum.mjs",
+    "preview": "node scripts/serve-praktikum.mjs",
+    "test:curriculum": "node scripts/smoke-test.mjs && node scripts/cumulative-checkpoints-test.mjs && node scripts/textbook-labs-test.mjs && node scripts/praktikum-test.mjs",
+    "test:browser": "node scripts/praktikum-browser.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",

@@ -1,0 +1,4 @@
+node_modules/
+dist/
+browser-smoke-failure.png
+ux-audit-screenshots/

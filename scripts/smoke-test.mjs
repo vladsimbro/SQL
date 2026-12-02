@@ -10,7 +10,7 @@ import { BACKUP_FORMAT, BACKUP_VERSION, BACKUP_STORAGE_KEYS, createBackup, parse
 import { buildQuizOptionOrders, quizOptionKey } from '../quiz-options.js';
 
 const curriculumSource = await readFile(new URL('../curriculum.js', import.meta.url), 'utf8');
-const appSource = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const appSource = (await readFile(new URL('../app.js', import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
 const sqlUtilsSource = await readFile(new URL('../sql-utils.js', import.meta.url), 'utf8');
 const htmlSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const cssSource = await readFile(new URL('../styles.css', import.meta.url), 'utf8');

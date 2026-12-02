@@ -28,6 +28,10 @@ jobs:
         run: npm install --no-package-lock
       - name: Check browser JavaScript syntax
         run: node --check app.js && node --check checkpoints.js && node --check lesson-workshops.js && node --check lesson-insights.js && node --check backup-utils.js && node --check curriculum.js && node --check sandbox-tasks.js && node --check sql-utils.js && node --check progress-utils.js
+      - name: Build SQL Praktikum
+        run: |
+          for file in site/*.js; do node --check "$file" || exit 1; done
+          npm run build
       - name: Validate curriculum and run all exercise solutions
         run: npm run test:curriculum
   deploy:
@@ -46,12 +50,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build static content
+        run: |
+          npm install --no-package-lock
+          npm run build
       - name: Configure Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: .
+          path: dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
@@ -76,13 +88,6 @@ jobs:
         env:
           PAGES_URL: ${{ needs.deploy.outputs.page_url }}
         run: npm run test:browser
-      - name: Upload UX audit screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: sql-academy-ux-audit-screenshots
-          path: ux-audit-screenshots/
-          if-no-files-found: ignore
       - name: Upload browser failure screenshot
         if: failure()
         uses: actions/upload-artifact@v7
