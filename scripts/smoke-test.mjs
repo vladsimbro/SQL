@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 41021)
-Total output lines: 1450
-
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
@@ -359,7 +356,453 @@ assert.deepEqual(funnelLesson.exampleResult.rows, [[5,3,1,'60.00','33.33']], 'St
 const combinedReportLesson = analyticsModule.lessons.find(lesson => lesson.title === 'Составной аналитический запрос: от фактов до отчёта');
 assert.ok(combinedReportLesson.body.includes('город магазина (stores.city)') && combinedReportLesson.body.includes('ROW_NUMBER'), 'Combined report must define its city dimension and deterministic Top-N policy');
 assert.ok(combinedReportLesson.example.includes('ORDER BY city, revenue DESC, customer_id'), 'Final report must sort by the displayed ranking metric and a stable key');
-assert.deepEqual(combinedReportLesson.exampleResult.rows, [['Казань','Алексей',1,1800…16021 tokens truncated…ined = await db.query("SELECT s.store_id, COUNT(o.order_id)::int AS order_count, COALESCE(SUM(o.total_amount),0)::numeric AS revenue FROM stores s LEFT JOIN orders o ON o.store_id = s.store_id GROUP BY s.store_id ORDER BY s.store_id");
+assert.deepEqual(combinedReportLesson.exampleResult.rows, [['Казань','Алексей',1,1800,'62.07'],['Казань','Мария',1,1100,'37.93'],['Москва','Дмитрий',1,4200,'66.25'],['Москва','Алексей',1,1250,'19.72'],['Пермь','Ирина',2,4250,'85.00'],['Пермь','Мария',1,750,'15.00'],['Санкт-Петербург','Ирина',1,2400,'60.76'],['Санкт-Петербург','Алексей',1,990,'25.06']], 'Combined analytical report must expose correct city revenue, customer ranking and shares');
+const shareLesson = analyticsModule.lessons.find(lesson => lesson.title === 'Доля от общего итога и доля внутри группы');
+assert.ok(shareLesson.example.includes("WHERE status <> 'cancelled'") && shareLesson.example.includes('PARTITION BY month'), 'Monthly share must define included order statuses and the correct denominator partition');
+assert.deepEqual(shareLesson.exampleResult.rows, [['2026-01-01',1,6340,'34.85'],['2026-01-01',2,3950,'21.72'],['2026-01-01',3,2900,'15.94'],['2026-01-01',4,5000,'27.49']], 'Monthly store shares must use the same non-cancelled revenue total as their denominator');
+
+assert.deepEqual(analyticsModule.lessons.flatMap(lesson => lesson.practiceIds || []).sort(), ['e42','e43','e40','e41','e56','e83','e84','e85','e86','e87','e88','e89','e90','e92','e96','e97','e98','e99'].sort(), 'Analytics lessons must link all eighteen dedicated practice tasks exactly once');
+assert.ok([...windowModule.lessons,...analyticsModule.lessons].filter(lesson => lesson.practiceIds?.length).every(lesson => lesson.practiceIds.every(id => exercises.some(exercise => exercise.id === id && exercise.m === (windowModule.lessons.includes(lesson) ? 'windows' : 'analytics')))), 'Window and analytics practice links must belong to their lesson module');
+
+
+assert.ok(analyticsModule.lessons.find(lesson => lesson.title === 'Воронка и условные этапы').practiceIds.includes('e92'), 'Sequential funnel task must be linked to its lesson');
+assert.ok(analyticsModule.lessons.find(lesson => lesson.title === 'Временные ряды и пропущенные периоды').practiceIds.includes('e90'), 'Month-over-month task must be linked to time-series analysis');
+assert.ok(windowModule.lessons.find(lesson => lesson.title === 'ROW_NUMBER, RANK и DENSE_RANK').practiceIds.includes('e91'), 'Top-N-per-group task must be linked to ranking lesson');
+assert.ok(windowModule.lessons.find(lesson => lesson.title === 'FIRST_VALUE, LAST_VALUE и NTH_VALUE').practiceIds.includes('e93'), 'Value functions task must be linked to its lesson');
+assert.ok(analyticsModule.lessons.find(lesson => lesson.title === 'Составной аналитический запрос: от фактов до отчёта').practiceIds.includes('e99'), 'Combined-query task must be linked to its lesson');
+
+const relationalModule = modules.find(module => module.id === 'relational');
+assert.ok(relationalModule.lessons.some(lesson => lesson.title === 'Реляционная модель и особенности SQL-таблиц' && lesson.body.includes('мультимножествами') && lesson.body.includes('ORDER BY')), 'Relational foundations must distinguish SQL bag semantics from relation sets');
+assert.ok(relationalModule.lessons.some(lesson => lesson.title === 'База данных, схема и таблица: уровни организации' && lesson.body.includes('search_path') && lesson.body.includes('public.orders')), 'Relational foundations must explain PostgreSQL schemas and qualified names');
+assert.ok(relationalModule.lessons.find(lesson => lesson.title === 'Первичный ключ').body.includes('UNIQUE NULLS NOT DISTINCT'), 'Primary-key lesson must explain PostgreSQL unique NULL behavior');
+assert.ok(relationalModule.lessons.find(lesson => lesson.title === 'Внешний ключ и связи').body.includes('не создаёт автоматически индекс'), 'Foreign-key lesson must explain child-side index behavior');
+assert.ok(relationalModule.lessons.find(lesson => lesson.title === 'NULL и неизвестное значение').body.includes('NOT IN'), 'NULL lesson must explain the NOT IN and NULL trap');
+const typesModule = modules.find(module => module.id === 'types');
+assert.ok(typesModule.lessons.find(lesson => lesson.title === 'Выбор типа даты и времени').body.includes('TIMESTAMPTZ') && typesModule.lessons.find(lesson => lesson.title === 'Выбор типа даты и времени').body.includes('модуле временной аналитики'), 'Date/time type lesson must introduce the types and defer session timezone mechanics to the dedicated module');
+assert.ok(relationalModule.lessons.find(lesson => lesson.title === 'Таблица, строка и столбец').body.includes('created_at — DATE'), 'Introductory table example must match the DATE type in the teaching schema');
+assert.deepEqual(typesModule.lessons.find(lesson => lesson.title === 'Числовые типы').exampleResult.rows, [['0.3','0.30000000000000004']], 'Numeric types example must contrast exact and approximate decimal arithmetic');
+assert.deepEqual(typesModule.lessons.find(lesson => lesson.title === 'Преобразование типов').exampleResult.rows, [['251.00','3','3.5000000000000000']], 'Type conversion example must show integer versus decimal division');
+const expressionsQualityModule = modules.find(module => module.id === 'expressions');
+assert.deepEqual(expressionsQualityModule.lessons.find(lesson => lesson.title === 'Числовые функции').exampleResult.rows, [['125.68','5','4',12]], 'Numeric function example must show rounding, ceiling, floor and absolute value');
+const timeExpressionsLesson = expressionsQualityModule.lessons.find(lesson => lesson.title === 'Временные выражения: краткое введение');
+assert.ok(!timeExpressionsLesson.example.includes('DATE_TRUNC') && timeExpressionsLesson.body.includes('отдельном модуле временной аналитики'), 'Expression module must introduce basic time expressions without duplicating the dedicated temporal module');
+assert.deepEqual(expressionsQualityModule.lessons.find(lesson => lesson.title === 'COALESCE, NULLIF и безопасные вычисления').exampleResult.rows, [['12000','0','3000.00']], 'NULL-safe calculation example must show fallback and zero-safe division');
+assert.equal(expressionsQualityModule.lessons.find(lesson => lesson.title === 'CASE: условная логика').exampleResult.rows.length, 4, 'CASE example must show each selected business category');
+const datetimeQualityModule = modules.find(module => module.id === 'datetime');
+assert.deepEqual(datetimeQualityModule.lessons.find(lesson => lesson.title === 'Как PostgreSQL хранит дату и время').exampleResult.rows, [['2026-11-07','09:00:00','2026-11-07 09:00:00','2026-11-07 09:00:00']], 'Date/time types example must distinguish date, local time and an instant');
+assert.deepEqual(datetimeQualityModule.lessons.find(lesson => lesson.title === 'Интервалы и арифметика времени').exampleResult.rows, [['01:35:00','2026-04-01 10:00:00','2026-03-01 11:30:00']], 'Interval example must distinguish calendar months from fixed durations');
+assert.deepEqual(datetimeQualityModule.lessons.find(lesson => lesson.title === 'Фильтрация по датам: полуоткрытые интервалы').exampleResult.rows.map(row => row[0]), [101,102,103,104,105,106], 'Half-open date range must include the start and exclude the next day boundary');
+assert.deepEqual(datetimeQualityModule.lessons.find(lesson => lesson.title === 'Временные метрики: длительность и SLA').exampleResult.rows, [[101,'240.00','within_sla'],[102,'300.00','within_sla'],[103,null,'in_progress'],[105,'480.00','breached']], 'SLA example must preserve unfinished orders and avoid event fan-out');
+
+assert.ok(datetimeQualityModule.lessons.find(lesson => lesson.title === 'Часовые пояса и AT TIME ZONE').example.includes('Europe/Warsaw'), 'Timezone lesson must execute both AT TIME ZONE directions');
+assert.equal(datetimeQualityModule.lessons.find(lesson => lesson.title === 'Генерация календаря и пропущенные периоды').exampleResult.rows.at(-1)[1], 0, 'Calendar example must show a day without events');
+const timeSeriesLesson = analyticsModule.lessons.find(lesson => lesson.title === 'Временные ряды и пропущенные периоды');
+assert.deepEqual(timeSeriesLesson.exampleResult.rows, [['2026-01-10',2],['2026-01-11',0],['2026-01-12',1],['2026-01-13',0],['2026-01-14',0],['2026-01-15',3],['2026-01-16',0]], 'Time series must preserve every calendar day and show zero only for dates with no sample facts');
+const rollingLesson = analyticsModule.lessons.find(lesson => lesson.title === 'Скользящие метрики по времени');
+assert.ok(rollingLesson.example.includes('generate_series') && rollingLesson.example.includes('ROWS BETWEEN 6 PRECEDING AND CURRENT ROW') && rollingLesson.example.includes("DATE '2025-12-26'") && rollingLesson.example.includes("WHERE day >= DATE '2026-01-01'"), 'Seven-day rolling metric must create a continuous daily grain with six warm-up days before the report range');
+assert.deepEqual(rollingLesson.exampleResult.rows.map(row => row[2]), [200,400,360,410,410,350,650], 'Seven-day rolling total must include calendar days without orders and the six warm-up days before the report range');
+const windowQualityModule = modules.find(module => module.id === 'windows');
+assert.ok(windowQualityModule.lessons.find(lesson => lesson.title === 'LAG и LEAD').example.includes('ORDER BY created_at, order_id'), 'LAG example must use a deterministic tie-breaker');
+assert.deepEqual(windowQualityModule.lessons.find(lesson => lesson.title === 'LAG и LEAD').exampleResult.rows.map(row => row.slice(3)), [[null,1800],[1250,990],[1800,null]], 'LAG and LEAD must expose previous and next values with NULL at partition boundaries');
+assert.deepEqual(windowQualityModule.lessons.find(lesson => lesson.title === 'Накопительные итоги и рамки окна').exampleResult.rows.map(row => row[4]), [1250,3050,4040], 'Running total must accumulate within the customer partition in deterministic order');
+assert.deepEqual(windowQualityModule.lessons.find(lesson => lesson.title === 'FIRST_VALUE, LAST_VALUE и NTH_VALUE').exampleResult.rows.map(row => row.slice(3)), [[1250,990,1800],[1250,990,1800],[1250,990,1800]], 'Full-partition window frame must make FIRST, LAST and NTH values consistent across rows');
+
+assert.ok(windowQualityModule.lessons.find(lesson => lesson.title === 'ROWS и RANGE: две разные оконные рамки').exampleResult.rows[0][3] !== windowQualityModule.lessons.find(lesson => lesson.title === 'ROWS и RANGE: две разные оконные рамки').exampleResult.rows[0][4], 'ROWS and RANGE example must expose peer-row behavior');
+const analyticsQualityModule = modules.find(module => module.id === 'analytics');
+assert.equal(analyticsQualityModule.lessons.find(lesson => lesson.title === 'Сравнение периодов: MoM, WoW и YoY').exampleResult.rows.length, 3, 'Period comparison example must include the missing month and zero-denominator case');
+const selectModule = modules.find(module => module.id === 'select');
+assert.ok(selectModule.lessons.find(lesson => lesson.title === 'DISTINCT ON в PostgreSQL').example.includes('order_id DESC'), 'DISTINCT ON must define a deterministic tie-breaker');
+const sortingModule = modules.find(module => module.id === 'sorting');
+assert.ok(sortingModule.lessons.find(lesson => lesson.title === 'Keyset pagination').example.includes("DATE '2026-01-12'"), 'Keyset example must use a DATE literal matching the sample column type');
+assert.ok(!modules.find(module => module.id === 'anatomy').lessons.find(lesson => lesson.title === 'Логический порядок обработки').example.includes('--'), 'Logical query-order example must not duplicate the explanation with SQL comments');
+const selectQualityModule = modules.find(module => module.id === 'select');
+assert.equal(selectQualityModule.lessons.find(lesson => lesson.title === 'DISTINCT ON в PostgreSQL').exampleResult.rows.length, 4, 'DISTINCT ON example must return one latest order per customer with deterministic tie-breaking');
+const sortingQualityModule = modules.find(module => module.id === 'sorting');
+assert.equal(sortingQualityModule.lessons.find(lesson => lesson.title === 'Keyset pagination').exampleResult.rows.length, 4, 'Keyset cursor must continue strictly after the supplied composite key');
+assert.ok(sortingQualityModule.lessons.find(lesson => lesson.title === 'Keyset pagination').example.includes("DATE '2026-01-12'"), 'Keyset cursor literal must match the DATE column type in the teaching schema');
+const rollupLesson = modules.find(module => module.id === 'aggregates').lessons.find(lesson => lesson.title === 'GROUPING SETS, ROLLUP и CUBE');
+assert.equal(rollupLesson.exampleResult.rows.length, 13, 'ROLLUP example must include detail groups, subtotals and the grand total');
+assert.deepEqual(rollupLesson.exampleResult.rows.at(-1), [null, null, 21390, 1, 1], 'GROUPING flags must identify the grand total separately from source NULL values');
+const subqueryModule = modules.find(module => module.id === 'subqueries');
+assert.ok(subqueryModule.lessons.find(lesson => lesson.title === 'Коррелированные подзапросы').example.includes('c.customer_id'), 'Correlated subquery must reference the current outer row');
+assert.equal(subqueryModule.lessons.find(lesson => lesson.title === 'Коррелированные подзапросы').exampleResult.rows.filter(row => row[2] === null).length, 5, 'Scalar correlated subquery must preserve customers without orders');
+assert.ok(subqueryModule.lessons.find(lesson => lesson.title === 'ANY и ALL: сравнение с набором значений').example.includes("category = 'Посуда'"), 'ALL example must compare against a non-empty teaching dataset');
+const cteModule = modules.find(module => module.id === 'cte');
+assert.equal(cteModule.lessons.find(lesson => lesson.title === 'Рекурсивный WITH').exampleResult.rows.length, 5, 'Recursive CTE example must show its stopping condition');
+const multiCteLesson = cteModule.lessons.find(lesson => lesson.title === 'От фильтрации к выручке магазина');
+assert.ok(multiCteLesson.example.includes('FROM filtered_orders') && multiCteLesson.example.includes('GROUP BY store_id'), 'Multi-CTE lesson must demonstrate a real dependency from filtering to aggregation');
+assert.deepEqual(multiCteLesson.exampleResult.rows, [['Центральный','Москва',3,6340],['Волжский','Казань',2,2900],['Уральский','Пермь',1,1500]], 'CTE chain must preserve the delivered-order filter and aggregate to one row per store');
+assert.ok(cteModule.lessons.find(lesson => lesson.title === 'Материализация и оптимизация CTE').example.includes('NOT MATERIALIZED'), 'CTE optimization lesson must demonstrate PostgreSQL materialization control');
+const setOperationsModule = modules.find(module => module.id === 'setops');
+assert.equal(setOperationsModule.lessons.find(lesson => lesson.title === 'UNION и UNION ALL').exampleResult.rows.length, 8, 'UNION ALL example must retain duplicate customer IDs');
+assert.equal(setOperationsModule.lessons.find(lesson => lesson.title === 'INTERSECT').exampleResult.rows.length, 1, 'INTERSECT example must show only the common customer set');
+const foundationsQualityModule = modules.find(module => module.id === 'foundations');
+assert.ok(!foundationsQualityModule.lessons.find(lesson => lesson.title === 'Клиент, сервер и запрос').example.includes('psql'), 'The browser SQL example must not mix terminal connection commands with executable SQL');
+assert.equal(foundationsQualityModule.lessons.find(lesson => lesson.title === 'Диалекты SQL и стандарт').exampleResult.rows.length, 1, 'Dialect example must match a customer in the teaching dataset');
+const anatomyQualityModule = modules.find(module => module.id === 'anatomy');
+assert.equal(anatomyQualityModule.lessons.find(lesson => lesson.title === 'Анатомия SELECT').exampleResult.rows.length, 5, 'SELECT anatomy example must show the five highest delivered orders');
+assert.equal(anatomyQualityModule.lessons.find(lesson => lesson.title === 'Логический порядок обработки').exampleResult.rows.length, 2, 'Logical query order example must return the qualifying delivered cities');
+assert.ok(anatomyQualityModule.lessons.find(lesson => lesson.title === 'Логический порядок обработки').example.includes("status = 'delivered'"), 'Logical order example must use statuses present in the teaching dataset');
+const workflowQualityModule = modules.find(module => module.id === 'workflow');
+assert.equal(workflowQualityModule.lessons.find(lesson => lesson.title === 'SQL-клиент и BI-система').exampleResult.rows.length, 3, 'BI client example must return rows from the teaching store');
+assert.deepEqual(workflowQualityModule.lessons.find(lesson => lesson.title === 'Пошаговая отладка').exampleResult.rows, [[6,6]], 'Debugging example must verify row count against distinct order grain');
+assert.deepEqual(workflowQualityModule.lessons.find(lesson => lesson.title === 'Контроль результата: сверка и инварианты').exampleResult.rows, [[12,12,0,'2026-01-10','2026-01-15']], 'Control query must expose the expected uniqueness and date-range invariants');
+const insertQualityModule = modules.find(module => module.id === 'inserts');
+assert.ok(insertQualityModule.lessons.find(lesson => lesson.title === 'Вставка нескольких строк и INSERT ... SELECT').example.includes('CREATE TEMP TABLE archived_orders'), 'INSERT SELECT example must define its destination before loading');
+assert.ok(insertQualityModule.lessons.find(lesson => lesson.title === 'DEFAULT, RETURNING и безопасная проверка').example.includes('INSERT INTO example_orders DEFAULT VALUES'), 'DEFAULT example must be executable without omitting required columns from the teaching orders table');
+assert.deepEqual(insertQualityModule.lessons.find(lesson => lesson.title === 'Вставка нескольких строк и INSERT ... SELECT').practiceIds, ['e67','e111'], 'The multi-row and INSERT SELECT lesson must link both distinct practice tasks');
+assert.deepEqual(insertQualityModule.lessons.find(lesson => lesson.title === 'DEFAULT, RETURNING и безопасная проверка').practiceIds, ['e110'], 'The DEFAULT and RETURNING lesson must link its dedicated mutation task');
+assert.ok(insertQualityModule.lessons.find(lesson => lesson.title === 'COPY и импорт CSV').note.includes('не является SQL-запросом'), 'The COPY lesson must explain that psql \\copy is not executable in the browser SQL sandbox');
+const dmlQualityModule = modules.find(module => module.id === 'dml');
+assert.ok(dmlQualityModule.lessons.find(lesson => lesson.title === 'UPDATE').example.includes('WHERE product_id = 1'), 'UPDATE example must target a specific existing product');
+assert.ok(dmlQualityModule.lessons.find(lesson => lesson.title === 'DELETE и TRUNCATE').example.includes("DATE '2026-01-13'"), 'DELETE example must target a matching cancelled order in the teaching data');
+assert.deepEqual(dmlQualityModule.lessons.find(lesson => lesson.title === 'RETURNING').practiceIds, ['e112'], 'RETURNING lesson must link its dedicated mutation exercise');
+assert.deepEqual(dmlQualityModule.lessons.find(lesson => lesson.title === 'MERGE: синхронизация двух наборов').practiceIds, ['e113'], 'MERGE lesson must link its dedicated synchronization exercise');
+assert.ok(dmlQualityModule.lessons.find(lesson => lesson.title === 'UPSERT: ON CONFLICT').body.includes('exclusion constraints не могут быть арбитром для DO UPDATE'), 'UPSERT lesson must distinguish the unique arbiter requirement for DO UPDATE');
+assert.ok(exercises.find(exercise => exercise.id === 'e112').solution.includes('RETURNING'), 'RETURNING practice must execute and expose the changed row in the same statement');
+const ddlQualityModule = modules.find(module => module.id === 'ddl');
+assert.ok(ddlQualityModule.lessons.find(lesson => lesson.title === 'PostgreSQL: ограничения и блокировки при миграциях').example.includes('VALIDATE CONSTRAINT'), 'Migration lesson must demonstrate deferred constraint validation');
+const transactionQualityModule = modules.find(module => module.id === 'constraints');
+assert.ok(transactionQualityModule.lessons.find(lesson => lesson.title === 'ACID').example.includes('ON COMMIT DROP'), 'ACID example must clean up its temporary teaching table');
+assert.ok(transactionQualityModule.lessons.find(lesson => lesson.title === 'SAVEPOINT и частичный откат').example.includes('ROLLBACK TO SAVEPOINT'), 'Savepoint example must demonstrate a partial rollback');
+assert.ok(transactionQualityModule.lessons.find(lesson => lesson.title === 'ACID').example.includes('acid_accounts'), 'ACID example must use its own temporary table name');
+assert.ok(transactionQualityModule.lessons.find(lesson => lesson.title === 'Действия внешних ключей и отложенные ограничения').example.includes('fk_action_order_items_demo'), 'Foreign-key example must not collide with the seeded order_items table');
+assert.deepEqual(transactionQualityModule.lessons.find(lesson => lesson.title === 'Действия внешних ключей и отложенные ограничения').practiceIds, ['e114','e115'], 'Foreign-key lesson must link deferred and cascading constraint practice');
+const viewsQualityModule = modules.find(module => module.id === 'views');
+assert.deepEqual(viewsQualityModule.lessons.find(lesson => lesson.title === 'VIEW').practiceIds, ['e116'], 'VIEW lesson must link its dedicated view task');
+assert.deepEqual(viewsQualityModule.lessons.find(lesson => lesson.title === 'Материализованное представление').practiceIds, ['e117'], 'Materialized view lesson must link its refresh task');
+assert.deepEqual(viewsQualityModule.lessons.find(lesson => lesson.title === 'Функции PostgreSQL').practiceIds, ['e118'], 'SQL function lesson must link its function task');
+assert.deepEqual(viewsQualityModule.lessons.find(lesson => lesson.title === 'Триггеры').practiceIds, ['e119'], 'Trigger lesson must link its trigger task');
+assert.deepEqual(viewsQualityModule.lessons.find(lesson => lesson.title === 'Основы PL/pgSQL: переменные и ветвления').practiceIds, ['e120'], 'PL/pgSQL lesson must link its variable and branching task');
+assert.deepEqual(viewsQualityModule.lessons.find(lesson => lesson.title === 'Обработка ошибок и EXCEPTION').practiceIds, ['e121'], 'EXCEPTION lesson must link its unique-violation task');
+assert.ok(viewsQualityModule.lessons.find(lesson => lesson.title === 'Функции PostgreSQL').example.includes('AS $$'), 'SQL function example must use valid dollar quoting');
+assert.ok(viewsQualityModule.lessons.find(lesson => lesson.title === 'Триггеры').example.includes('AS $$'), 'Trigger function example must use valid dollar quoting');
+assert.ok(viewsQualityModule.lessons.find(lesson => lesson.title === 'Обработка ошибок и EXCEPTION').example.includes('DO $'), 'DO example must use valid dollar quoting');
+const performanceQualityModule = modules.find(module => module.id === 'performance');
+assert.deepEqual(performanceQualityModule.lessons.find(lesson => lesson.title === 'B-tree и обычный индекс').practiceIds, ['e68'], 'B-tree lesson must link its index-creation task');
+assert.deepEqual(performanceQualityModule.lessons.find(lesson => lesson.title === 'Составной индекс и порядок столбцов').practiceIds, ['e122'], 'Composite-index lesson must link its ordered INCLUDE index task');
+assert.deepEqual(performanceQualityModule.lessons.find(lesson => lesson.title === 'Expression, partial, GIN, GiST и BRIN индексы').practiceIds, ['e123'], 'Partial-index lesson must link its predicate task');
+assert.deepEqual(performanceQualityModule.lessons.find(lesson => lesson.title === 'Расширенная статистика и ошибки оценок').practiceIds, ['e124'], 'Extended-statistics lesson must link its statistics task');
+assert.deepEqual(performanceQualityModule.lessons.find(lesson => lesson.title === 'Sargable-условия: не мешай индексу').practiceIds, ['e125'], 'Sargable lesson must link its timestamp-range task');
+assert.ok(performanceQualityModule.lessons.find(lesson => lesson.title === 'Параметры запроса и prepared statements').example.includes('DEALLOCATE orders_by_customer_demo'), 'Prepared-statement example must clean up its statement');
+assert.ok(performanceQualityModule.lessons.find(lesson => lesson.title === 'Статистика, ANALYZE и VACUUM').note.includes('нельзя выполнять внутри транзакционного блока'), 'VACUUM note must explain the transaction-block restriction');
+assert.ok(exercises.find(exercise => exercise.id === 'e101').solution.includes('GROUP BY customer_id'), 'Plan-reading exercise must include an aggregate node');
+const advancedQualityModule = modules.find(module => module.id === 'advanced');
+assert.deepEqual(advancedQualityModule.lessons.find(lesson => lesson.title === 'Полнотекстовый поиск').practiceIds, ['e127'], 'Full-text lesson must link its search task');
+assert.deepEqual(advancedQualityModule.lessons.find(lesson => lesson.title === 'Партиционирование').practiceIds, ['e126'], 'Partitioning lesson must link its range-partition task');
+assert.deepEqual(advancedQualityModule.lessons.find(lesson => lesson.title === 'Системные каталоги и information_schema').practiceIds, ['e128'], 'Metadata lesson must link its schema-inspection task');
+assert.ok(advancedQualityModule.lessons.find(lesson => lesson.title === 'Полнотекстовый поиск').example.includes('USING GIN'), 'Full-text example must show a GIN index');
+assert.ok(advancedQualityModule.lessons.find(lesson => lesson.title === 'Партиционирование').example.includes('PARTITION OF'), 'Partitioning example must create actual child partitions');
+assert.ok(advancedQualityModule.lessons.find(lesson => lesson.title === 'Временные и UNLOGGED-таблицы').note.includes('PGlite'), 'UNLOGGED note must distinguish server WAL behavior from the browser sandbox');
+const securityQualityModule = modules.find(module => module.id === 'security');
+assert.deepEqual(securityQualityModule.lessons.find(lesson => lesson.title === 'Параметризованные запросы: безопасная передача значений').practiceIds, ['e129'], 'Parameterized-query lesson must link its positional-parameter task');
+assert.deepEqual(securityQualityModule.lessons.find(lesson => lesson.title === 'Безопасный динамический SQL').practiceIds, ['e130'], 'Dynamic SQL lesson must link its identifier/value safety task');
+assert.ok(securityQualityModule.lessons.find(lesson => lesson.title === 'Row-Level Security и безопасные функции').body.includes('SECURITY DEFINER') && securityQualityModule.lessons.find(lesson => lesson.title === 'Row-Level Security и безопасные функции').body.includes('search_path'), 'Security-definer guidance must explain trusted search_path');
+assert.ok(securityQualityModule.lessons.find(lesson => lesson.title === 'Row-Level Security и безопасные функции').example.includes("current_setting('app.store_id', true)"), 'RLS example must deny rows safely when the tenant setting is absent');
+assert.ok(securityQualityModule.lessons.find(lesson => lesson.title === 'Параметризованные запросы: безопасная передача значений').example.includes('DEALLOCATE'), 'Prepared-statement example must release the prepared statement');
+assert.ok(securityQualityModule.lessons.find(lesson => lesson.title === 'Безопасный динамический SQL').example.includes('EXECUTE format') && securityQualityModule.lessons.find(lesson => lesson.title === 'Безопасный динамический SQL').example.includes('USING'), 'Dynamic SQL example must separate identifiers and values');
+assert.ok(securityQualityModule.lessons.find(lesson => lesson.title === 'Роли и права').note.includes('PGlite'), 'Role-management note must distinguish server privileges from the embedded sandbox');
+assert.ok(securityQualityModule.lessons.find(lesson => lesson.title === 'Резервные копии и восстановление').note.includes('pg_dump'), 'Backup note must identify external command-line tools');
+
+
+
+const aggregateModule = modules.find(module => module.id === 'aggregates');
+assert.deepEqual(aggregateModule.lessons.find(lesson => lesson.title === 'DISTINCT внутри агрегатов').exampleResult.rows, [[3,4000,3000]], 'SUM(DISTINCT amount) must demonstrate lost revenue when two orders share an amount');
+assert.ok(aggregateModule.lessons.find(lesson => lesson.title === 'DISTINCT внутри агрегатов').body.includes('дедуплицируй по order_id'), 'Aggregate DISTINCT lesson must direct entity deduplication to the business key');
+
+assert.ok(aggregateModule.lessons.find(lesson => lesson.title === 'Агрегатные функции').body.includes('COUNT(DISTINCT employee_id)'), 'Aggregate lesson must distinguish row, non-null and distinct-value counts');
+assert.ok(aggregateModule.lessons.find(lesson => lesson.title === 'GROUP BY и зерно результата').body.includes('COUNT(o.order_id)'), 'GROUP BY lesson must explain COUNT(*) versus COUNT(right_key) after LEFT JOIN');
+assert.ok(aggregateModule.lessons.find(lesson => lesson.title === 'Условная агрегация и FILTER').body.includes('только для того агрегата'), 'FILTER lesson must explain its local scope');
+const preAggregationLesson = aggregateModule.lessons.find(lesson => lesson.title === 'Предварительная агрегация до нужного зерна');
+assert.ok(preAggregationLesson.body.includes('одну строку на order_id'), 'Pre-aggregation lesson must define the target grain');
+assert.deepEqual(preAggregationLesson.exampleResult.rows, [[101,1200],[102,700],[103,2500],[104,500],[105,1800],[106,2500],[107,1500],[108,900],[109,3400],[110,800],[111,900],[112,2800]], 'Pre-aggregation example must return one item total per order');
+const joinsModule = modules.find(module => module.id === 'joins');
+const cardinalityLesson = joinsModule.lessons.find(lesson => lesson.title === 'Кардинальность и размножение строк');
+assert.ok(cardinalityLesson.body.includes('UNIQUE или PRIMARY KEY'), 'Join cardinality lesson must distinguish foreign keys from uniqueness');
+assert.deepEqual(cardinalityLesson.exampleResult.rows, [[101,3],[102,2],[105,2],[109,2],[111,2],[112,2]], 'Cardinality query must identify every order with multiple item rows');
+assert.ok(joinsModule.lessons.find(lesson => lesson.title === 'Fan-out: соединение нескольких таблиц деталей').exampleResult.rows.length === 6, 'Fan-out lesson must show the 3-by-2 row multiplication');
+assert.ok(joinsModule.lessons.find(lesson => lesson.title === 'INNER JOIN и LEFT JOIN').body.includes('WHERE'), 'Join lesson must explain ON versus WHERE after LEFT JOIN');
+assert.equal(joinsModule.lessons.find(lesson => lesson.title === 'Что делает JOIN').exampleResult.rows.length, 4, 'Basic JOIN example must preserve one row per order when the right key is unique');
+assert.equal(joinsModule.lessons.find(lesson => lesson.title === 'INNER JOIN и LEFT JOIN').exampleResult.rows.length, 3, 'LEFT JOIN with a right-side ON filter must preserve all selected left rows');
+assert.ok(joinsModule.lessons.find(lesson => lesson.title === 'Anti join и semi join через EXISTS').example.includes('NOT EXISTS'), 'Anti join lesson must demonstrate NOT EXISTS');
+assert.equal(joinsModule.lessons.find(lesson => lesson.title === 'JOIN ... USING, NATURAL JOIN и LATERAL').exampleResult.rows.length, 5, 'LEFT JOIN LATERAL example must preserve a store without orders');
+assert.equal(joinsModule.lessons.find(lesson => lesson.title === 'FULL, CROSS и SELF JOIN').exampleResult.rows.length, 2, 'FULL JOIN reconciliation example must show orders without payments');
+const conversionLesson = typesModule.lessons.find(lesson => lesson.title === 'Преобразование типов');
+assert.ok(conversionLesson.example.includes('7 / 2') && conversionLesson.example.includes('7::NUMERIC / 2'), 'Type conversion lesson must contrast integer and decimal division');
+const anatomyModule = modules.find(module => module.id === 'anatomy');
+assert.ok(anatomyModule.lessons.find(lesson => lesson.title === 'Логический порядок обработки').body.includes('физически выполняет'), 'Logical query order lesson must distinguish logical semantics from physical execution');
+assert.ok(anatomyModule.lessons.find(lesson => lesson.title === 'Логический порядок обработки').body.includes('Оконные вычисления (WINDOW)'), 'Logical query order lesson must place window calculations');
+assert.ok(appSource.includes(String.raw`split(/\n\s*\n/)`), 'Lesson explanations must render as separate paragraphs');
+
+const linkedPractice = modules.flatMap(module => module.lessons.flatMap(lesson => (lesson.practiceIds || []).map(id => ({ module, id }))));
+assert.equal(linkedPractice.length, exercises.length, 'Every exercise must be linked from its intended lesson');
+assert.equal(new Set(linkedPractice.map(item => item.id)).size, linkedPractice.length, 'An exercise must not be linked to multiple lessons');
+for (const item of linkedPractice) assert.ok(exercises.some(exercise => exercise.id === item.id && exercise.m === item.module.id), `Practice link ${item.id} must belong to its lesson module`);
+assert.ok(modules.every(module => module.lessons.every(lesson => Array.isArray(lesson.quiz))), 'Quiz data must be stored on individual lessons');
+assert.ok(modules.some(module => module.lessons.some(lesson => lesson.quiz.length)), 'Lessons must include focused knowledge checks');
+assert.ok(!appSource.includes('state.lessonIndex*2'), 'Lesson quizzes must not rotate through unrelated module-wide questions');
+assert.ok(!appSource.includes('exercises.find(x=>x.m===state.moduleId)'), 'Lesson practice must not jump to the first arbitrary exercise in a module');
+assert.ok(appSource.includes("if(state.view!=='practice')go('practice')"), 'Lesson practice links must navigate to the practice page');
+
+assert.ok(modules.every(module => module.sources?.length), 'Every module must link to official documentation');
+assert.ok(modules.every(module => module.quiz?.length >= 4), 'Every module must include a question bank');
+const quizQuestions = modules.flatMap(module => module.quiz);
+assert.equal(quizQuestions.length, 100, 'Expected 100 knowledge-check questions');
+assert.equal(new Set(quizQuestions.map(question => question.question.replace(/\s+/g, ' ').trim().toLowerCase())).size, 100, 'The 100-question assessment bank must not repeat question wording');
+assert.ok(quizQuestions.every(question => question.question && question.options?.length === 4 && Number.isInteger(question.answer) && question.answer >= 0 && question.answer < 4 && question.explanation), 'Every quiz question must have four options, a valid answer and an explanation');
+const answerPositionCounts = [0,0,0,0];
+for (const question of quizQuestions) answerPositionCounts[question.answer]++;
+assert.deepEqual(answerPositionCounts, [25,25,25,25], 'Correct answer positions must be balanced across the 100-question assessment bank');
+assert.ok(modules.every(module => module.quiz.map(question => question.answer).sort((a,b)=>a-b).join(',') === '0,1,2,3'), 'Each four-question module assessment must use each correct answer position exactly once');
+assert.equal(new Set(quizQuestions.map(question => question.question.trim().toLowerCase())).size, quizQuestions.length, 'Assessment questions must be unique');
+assert.ok(quizQuestions.every(question => new Set(question.options.map(option => option.trim().toLowerCase())).size === 4), 'Every assessment question must have four distinct options');
+assert.ok(appSource.includes("editor('','exercise-editor'"), 'Practice editor must start empty');
+assert.ok(appSource.includes('navigationScrollReset') && appSource.includes('sidebarScroll'), 'Lesson navigation must preserve scroll position');
+assert.ok(appSource.includes('renderExerciseQuiz') && appSource.includes('data-exercise-quiz-answer'), 'Every practical exercise must render an interactive knowledge check');
+assert.ok(appSource.includes('document.addEventListener(\'click\',event=>'), 'Navigation must use a single delegated click handler');
+assert.ok(htmlSource.includes('codemirror/5.65.16'), 'The web app must load the SQL editor');
+assert.equal(new Set(exercises.map(exercise => exercise.id)).size, exercises.length, 'Exercise IDs must be unique');
+assert.ok(exercises.every(exercise => ids.has(exercise.m)), 'Every exercise must reference an existing module');
+assert.ok(exercises.every(exercise => exercise.solution && exercise.task && exercise.hint?.trim()), 'Every exercise must have a task, unique hint and reference solution');
+const orderSensitiveExerciseIds = exercises.filter(exercise => exercise.orderMatters).map(exercise => exercise.id).sort();
+assert.deepEqual(orderSensitiveExerciseIds, ['e10','e11','e12','e38','e41','e56','e59','e72','e73','e74','e75','e77'], 'Only tasks that explicitly require final row order must compare it');
+assert.ok(exercises.filter(exercise => exercise.orderMatters).every(exercise => exercise.solution.toUpperCase().includes('ORDER BY')), 'Every order-sensitive exercise must define an explicit final or result-defining order');
+assert.ok(exercises.find(exercise => exercise.id === 'e59').solution.includes('ORDER BY n') && exercises.find(exercise => exercise.id === 'e59').task.includes('по возрастанию'), 'Recursive sequence task must state and implement ascending output order');
+assert.ok(exercises.find(exercise => exercise.id === 'e38').solution.trim().endsWith('ORDER BY created_at, order_id;'), 'Running-total task must define final output order in addition to the window calculation order');
+assert.equal(new Set(exercises.map(exercise => exercise.hint)).size, exercises.length, 'Every practical exercise must have a unique task-specific hint');
+assert.equal(new Set(exercises.map(exercise => exercise.hint2.trim())).size, exercises.length, 'Every practical exercise must have a unique reasoning hint');
+assert.equal(new Set(exercises.map(exercise => exercise.hint3.trim())).size, exercises.length, 'Every practical exercise must have a unique query-structure hint');
+const progressiveHintExercises = exercises.filter(exercise => exercise.hint2 || exercise.hint3);
+assert.equal(progressiveHintExercises.length, exercises.length, 'All practical tasks must expose three progressive hint levels');
+assert.ok(progressiveHintExercises.every(exercise => exercise.hint2?.trim() && exercise.hint3?.trim()), 'Every practical task must provide reasoning and a query-structure hint level');
+assert.ok(appSource.includes('function renderExerciseHints') && appSource.includes('exercise.hint3'), 'Practice must render optional hints as separately revealed levels');
+assert.ok(appSource.includes('${renderExerciseHints(active)}'), 'The active practice task must render its own hint data instead of a shared generic hint');
+const hintStart = appSource.indexOf('function renderExerciseHints');
+const hintEnd = appSource.indexOf('function renderPractice()', hintStart);
+const renderHints = new Function('esc', appSource.slice(hintStart, hintEnd) + '; return renderExerciseHints;')(escapeHtml);
+const progressiveHintHtml = renderHints({ hint: 'direction', hint2: 'reasoning', hint3: 'structure' });
+assert.ok(progressiveHintHtml.includes('direction') && progressiveHintHtml.includes('reasoning') && progressiveHintHtml.includes('structure'), 'All supplied hint levels must be rendered');
+assert.equal((progressiveHintHtml.match(/<details/g) || []).length, 3, 'Each hint level must remain independently collapsed until requested');
+assert.ok(appSource.includes('state.expected.size !== exercises.length') && appSource.includes('failures.length'), 'The SQL engine must not become ready when any expected exercise result is missing');
+assert.ok(appSource.includes('function renderAssessment') && appSource.includes('data-assessment-module') && appSource.includes('data-assessment-answer'), 'Module question banks must be accessible through a dedicated assessment flow');
+assert.ok(appSource.includes('assessment-submit') && appSource.includes('assessment-retry') && appSource.includes('assessmentResults'), 'Module assessments must support submission, retakes and persistent best results');
+assert.ok(appSource.includes('Math.ceil(bank.length*0.75)'), 'Module assessment pass threshold must be explicit and consistent');
+assert.ok(cssSource.includes('.assessment-grid') && cssSource.includes('@media(max-width:700px){.assessment-grid{grid-template-columns:1fr}'), 'Module assessments must adapt to mobile screens');
+assert.ok(cssSource.includes('var(--line)') && !cssSource.includes('var(--border)') && !cssSource.includes('var(--card)'), 'Assessment styles must use the existing design tokens');
+assert.ok(htmlSource.includes('data-nav="assessment"'), 'Module assessments must be reachable from main navigation');
+assert.equal((htmlSource.match(/data-nav="assessment"/g)||[]).length,1,'Assessment navigation must appear exactly once');
+assert.ok(modules.every(module => module.quiz.length === 4), 'Every module assessment must contain four bank questions');
+assert.ok(appSource.includes('assessmentResults:state.assessmentResults'),'Progress migration must preserve completed assessment results');
+assert.ok(appSource.includes("setEditorValue('exercise-editor',ex.solution)"),'Reference solutions must be inserted without rewriting SQL literals or comments');
+assert.ok(!appSource.includes('function formatSql(sql)'), 'Unused regex SQL formatter must be removed');
+assert.equal(sandboxTaskTopics.length, 14, 'Expected fourteen selectable random-task topics');
+assert.equal(sandboxTaskCount, 350, 'Expected 350 random sandbox tasks');
+assert.ok(sandboxTaskTopics.every(topic => topic.tasks.length === 25 && new Set(topic.tasks.map(item => item.prompt)).size === 25 && new Set(topic.tasks.map(item => item.hint)).size === 25), 'Every random-task topic must contain 25 unique prompts and hints');
+assert.ok(sandboxTaskTopics.every(topic => topic.tasks.every(item => item.title && item.prompt && item.hint && item.solution)), 'Every random task must include a title, task condition, specific hint and reference solution');
+assert.ok(appSource.includes('data-random-topic') && appSource.includes('new-random-task') && appSource.includes('check-random-task'), 'Playground must provide topic selection, random task generation and checking');
+assert.deepEqual(modules.filter(module=>module.track==='core').map(module=>module.id), learningTracks.find(track=>track.id==='core').moduleIds, 'Core modules must follow the declared analyst route');
+assert.deepEqual(modules.filter(module=>module.track==='postgresql').map(module=>module.id), learningTracks.find(track=>track.id==='postgresql').moduleIds, 'PostgreSQL modules must follow the declared optional route');
+assert.equal(learningTracks.length,2,'The curriculum must expose exactly two learning routes');
+assert.ok(modules.every(module=>['core','postgresql'].includes(module.track)&&Number.isInteger(module.trackOrder)), 'Every module must belong to an explicit learning route');
+const lessonIds=modules.flatMap(module=>module.lessons.map(lesson=>lesson.id));
+assert.equal(new Set(lessonIds).size,173,'Every lesson must have a unique stable ID');
+assert.ok(lessonIds.every(id=>typeof id==='string'&&id.length>4),'Every lesson ID must be stable and non-empty');
+assert.ok(appSource.includes('migrateProgress(saved,modules)')&&appSource.includes('state.completedLessons=new Set(progress.lessons)'), 'Application must restore normalized stable-ID progress before rendering');
+assert.ok(appSource.includes('data-open-course=')&&appSource.includes('state.roadmapTrack=track.id'),'The course catalog must open a selected course program without mixing routes');
+assert.ok(modules.findIndex(module => module.id === 'select') < modules.findIndex(module => module.id === 'ddl'), 'Read-query fundamentals must be taught before schema modification');
+assert.ok(modules.findIndex(module=>module.id==='workflow')<modules.findIndex(module=>module.id==='ddl'),'The optional PostgreSQL route must follow the complete analyst route');
+assert.ok(modules.findIndex(module => module.id === 'analytics') === modules.findIndex(module => module.id === 'windows') + 1, 'Professional analytics must follow window functions directly');
+const windowRankingQualityModule = modules.find(module => module.id === 'windows');
+assert.deepEqual(windowRankingQualityModule.lessons.find(lesson => lesson.title === 'NTILE, PERCENT_RANK и CUME_DIST').exampleResult.rows.map(row => row.slice(2)), [[1,0,0.2],[1,0.25,0.4],[2,0.5,0.6],[3,0.75,1],[4,0.75,1]], 'NTILE may split peers deterministically while percentile functions retain equal-value peers');
+assert.ok(windowRankingQualityModule.lessons.find(lesson => lesson.title === 'Фильтрация оконного результата и top-N на группу').body.includes('RANK() с сортировкой только по выручке'), 'Top-N lesson must explain how to include ties at the cutoff');
+assert.ok(windowRankingQualityModule.lessons.find(lesson => lesson.title === 'Фильтрация оконного результата и top-N на группу').example.includes('ORDER BY category, rn'), 'Top-N output must define a stable final order');
+const rankingLesson = modules.find(module => module.id === 'windows').lessons.find(lesson => lesson.id === 'windows.row-number-rank-i-dense-rank');
+assert.ok(rankingLesson.example.includes('(1, 101, 100)') && rankingLesson.example.includes('(1, 102, 100)') && rankingLesson.example.includes('(1, 103, 80)'), 'Ranking example must include a tie and a lower value in the same partition');
+assert.deepEqual(rankingLesson.exampleResult.rows.map(row => row.slice(3)), [[1,1,1],[2,1,1],[3,3,2],[1,1,1],[2,2,2]], 'ROW_NUMBER, RANK and DENSE_RANK must demonstrate distinct tie behavior');
+
+for (const id of ['e46','e101','e102']) {
+  const exercise = exercises.find(item => item.id === id);
+  assert.ok(exercise && exercise.mode === 'explain', `EXPLAIN exercise ${id} must exist`);
+  assert.ok(exercise.requiredPatterns?.length, `EXPLAIN exercise ${id} must validate its requested query`);
+  const query = sqlLexer.explainStatementBody(exercise.solution);
+  assert.ok(exercise.requiredPatterns.every(pattern => new RegExp(pattern, 'i').test(query)), `Reference query for ${id} must satisfy every required pattern`);
+  assert.ok(exercise.requiredPatterns.some(pattern => !new RegExp(pattern, 'i').test('SELECT 1')), `EXPLAIN exercise ${id} must reject an unrelated query`);
+}
+assert.ok(appSource.includes('ex.requiredPatterns'), 'EXPLAIN exercises must validate task-specific query requirements');
+
+const db = new PGlite();
+try {
+  await db.exec(seedSQL);
+  const fanOutExercise = exercises.find(exercise => exercise.id === 'e103');
+  assert.ok(fanOutExercise && fanOutExercise.m === 'joins' && fanOutExercise.mode === 'select', 'The dedicated fan-out exercise must exist in the JOIN course');
+  const baseFanOutMetrics = await db.query(fanOutExercise.solution);
+  assert.equal(baseFanOutMetrics.rows.length, 12, 'Fan-out solution must return exactly one row for every seeded order');
+  assert.equal(new Set(baseFanOutMetrics.rows.map(row => row.order_id)).size, 12, 'Fan-out solution must preserve one row per order');
+  const firstFanOutOrder = baseFanOutMetrics.rows.find(row => Number(row.order_id) === 101);
+  assert.ok(firstFanOutOrder, 'Fan-out solution must retain order 101');
+  assert.deepEqual([Number(firstFanOutOrder.items_amount), Number(firstFanOutOrder.events_count)], [1200, 2], 'Order 101 must total three item lines once and count its two events once');
+  const orderWithoutEvents = baseFanOutMetrics.rows.find(row => Number(row.order_id) === 104);
+  assert.ok(orderWithoutEvents, 'An order without events must remain in the result');
+  assert.equal(Number(orderWithoutEvents.events_count), 0, 'An order without events must report zero events rather than disappear');
+
+  // Compare all random JOIN variants with independent query oracles.
+  // The task solutions use joins/aggregations; the oracles use correlated subqueries
+  // so the expected rows are not produced by re-running the same solution shape.
+  const joinRandomTasks = sandboxTaskTopics.find(topic => topic.id === 'joins')?.tasks || [];
+  assert.equal(joinRandomTasks.length, 25, 'JOIN random practice must contain exactly 25 variants');
+  const joinOracleCases = [
+    {
+      params: ['Москва','Казань','Пермь','Омск','Тверь'],
+      expectedCounts: [3,4,3,0,0],
+      query: `SELECT o.order_id,
+                     (SELECT c.customer_name FROM customers c WHERE c.customer_id = o.customer_id) AS customer_name,
+                     o.status, o.total_amount
+              FROM orders o
+              WHERE EXISTS (
+                SELECT 1 FROM customers c
+                WHERE c.customer_id = o.customer_id AND c.city = $1
+              )
+              ORDER BY o.order_id`
+    },
+    {
+      params: [],
+      expectedCounts: [5,5,5,5,5],
+      query: `SELECT s.store_name, s.city,
+                     (SELECT COUNT(*) FROM orders o WHERE o.store_id = s.store_id) AS orders_count
+              FROM stores s
+              ORDER BY s.city, s.store_name`
+    },
+    {
+      params: ['delivered','shipped','new','cancelled','delivered'],
+      expectedCounts: [5,5,5,5,5],
+      query: `SELECT e.employee_id, e.employee_name,
+                     (SELECT COUNT(*) FROM orders o
+                      WHERE o.employee_id = e.employee_id AND o.status = $1) AS orders_count
+              FROM employees e
+              ORDER BY orders_count DESC, e.employee_id`
+    },
+    {
+      params: ['Техника','Посуда','Продукты','Аксессуары','Подарки'],
+      expectedCounts: [2,2,1,1,0],
+      query: `SELECT p.product_name,
+                     (SELECT COUNT(DISTINCT oi.order_id) FROM order_items oi WHERE oi.product_id = p.product_id) AS orders_count,
+                     (SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.product_id = p.product_id) AS units_sold
+              FROM products p
+              WHERE p.category = $1
+                AND EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.product_id)
+              ORDER BY units_sold DESC`
+    },
+    {
+      params: ['delivered','shipped','new','cancelled','delivered'],
+      expectedCounts: [6,3,2,1,1], // The fifth task additionally filters delivered orders to amounts of at least 2000.
+      query: `SELECT o.order_id, o.total_amount,
+                     COALESCE((SELECT SUM(p.amount) FROM payments p
+                               WHERE p.order_id = o.order_id AND p.payment_status = 'paid'), 0) AS paid_amount
+              FROM orders o
+              WHERE o.status = $1
+              ORDER BY o.order_id`
+    }
+  ];
+  for (let pattern = 0; pattern < joinOracleCases.length; pattern++) {
+    const oracleCase = joinOracleCases[pattern];
+    for (let variant = 0; variant < 5; variant++) {
+      const task = joinRandomTasks[pattern * 5 + variant];
+      assert.ok(task && task.id === `rnd-joins-${String(pattern * 5 + variant + 1).padStart(2,'0')}`, 'JOIN task order must remain grouped into its five documented families');
+      if (pattern === 1) {
+      const storeOracleQueries = [
+        "SELECT s.store_id,s.store_name,s.city,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.store_id) AS orders_count FROM stores s ORDER BY s.city,s.store_name",
+        "SELECT s.store_id,s.store_name,s.city,COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.store_id=s.store_id),0) AS revenue FROM stores s ORDER BY revenue DESC,s.store_id",
+        "SELECT s.store_id,s.store_name,(SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.store_id=s.store_id) AS customers_count FROM stores s ORDER BY customers_count DESC,s.store_id",
+        "SELECT s.store_id,s.store_name,(SELECT ROUND(AVG(o.total_amount),2) FROM orders o WHERE o.store_id=s.store_id) AS avg_order_amount FROM stores s ORDER BY avg_order_amount DESC NULLS LAST,s.store_id",
+        "SELECT s.store_id,s.store_name,(SELECT MAX(o.created_at) FROM orders o WHERE o.store_id=s.store_id) AS last_order_date,(SELECT COUNT(*) FROM orders o WHERE o.store_id=s.store_id) AS orders_count FROM stores s ORDER BY last_order_date DESC NULLS LAST,s.store_id"
+      ];
+      const actual = await db.query(task.solution);
+      const expected = await db.query(storeOracleQueries[variant]);
+      assert.equal(actual.rows.length, 5, `JOIN task ${task.id} must retain every store`);
+      assert.equal(new Set(actual.rows.map(row => row.store_id)).size, 5, `JOIN task ${task.id} must preserve one row per store`);
+      assert.equal(resultMatches(normalize(actual), normalize(expected), task.orderMatters), true, `JOIN task ${task.id} must match its independent store-level oracle`);
+      continue;
+    }
+    const params = oracleCase.params.length ? [oracleCase.params[variant]] : [];
+      const actual = await db.query(task.solution);
+      let expected;
+      if (pattern === 2 && variant === 4) {
+        expected = await db.query("SELECT e.employee_id,e.employee_name,(SELECT COUNT(*) FROM orders o WHERE o.employee_id=e.employee_id AND o.status=$1 AND o.created_at >= DATE '2026-01-13') AS orders_count FROM employees e ORDER BY orders_count DESC,e.employee_id", params);
+      } else if (pattern === 4 && variant === 4) {
+        expected = await db.query("SELECT o.order_id,o.total_amount,COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.order_id=o.order_id AND p.payment_status='paid'),0) AS paid_amount FROM orders o WHERE o.status=$1 AND o.total_amount >= 2000 ORDER BY o.order_id", params);
+      } else {
+        expected = await db.query(oracleCase.query, params);
+      }
+      assert.equal(actual.rows.length, oracleCase.expectedCounts[variant], `JOIN task ${task.id} must return the expected number of rows`);
+      const grainColumn = ['order_id','store_name','employee_id','product_name','order_id'][pattern];
+      assert.equal(
+        new Set(actual.rows.map(row => row[grainColumn])).size,
+        actual.rows.length,
+        `JOIN task ${task.id} must preserve one result row per ${grainColumn}`
+      );
+      assert.equal(
+        resultMatches(normalize(actual), normalize(expected), task.orderMatters),
+        true,
+        `JOIN task ${task.id} must match its independent correlated-subquery oracle`
+      );
+    }
+  }
+  const storeZeroOrderCount = await db.query(joinOracleCases[1].query);
+  assert.equal(Number(storeZeroOrderCount.rows.find(row => row.store_name === 'Запасной')?.orders_count), 0, 'A store without orders must remain with a zero count');
+  const employeeZeroCounts = await db.query(joinOracleCases[2].query, ['new']);
+  assert.ok(employeeZeroCounts.rows.every(row => Number(row.orders_count) === 0), 'Employees without orders of the selected status must remain with zero counts');
+  assert.equal(Number(employeeZeroCounts.rows.find(row => Number(row.employee_id) === 5)?.orders_count), 0, 'An employee without any assigned orders must remain with zero counts');
+  const coffeeProduct = await db.query(joinOracleCases[3].query, ['Продукты']);
+  assert.deepEqual(
+    coffeeProduct.rows.map(row => [Number(row.orders_count), Number(row.units_sold)]),
+    [[4,5]],
+    'Product metrics must distinguish four distinct orders from five physical units'
+  );
+  const unpaidNewOrder = await db.query(joinOracleCases[4].query, ['new']);
+  assert.equal(Number(unpaidNewOrder.rows[0]?.paid_amount), 0, 'An order without a successful payment must report zero');
+  const refundedOrder = await db.query(joinOracleCases[4].query.replace('WHERE o.status = $1','WHERE o.order_id = 106'), []);
+  assert.equal(Number(refundedOrder.rows[0]?.paid_amount), 0, 'A refunded payment must not count as a successful payment');
+  console.log('Verified all 25 random JOIN variants against independent correlated-subquery oracles.');
+  const equivalentSelect = await db.query("SELECT order_id, status FROM orders WHERE status = 'delivered'");
+  const equivalentCte = await db.query("WITH delivered_orders AS (SELECT status, order_id FROM orders WHERE status IN ('delivered')) SELECT status, order_id FROM delivered_orders");
+  assert.equal(resultMatches(normalize(equivalentSelect),normalize(equivalentCte)),true,'Equivalent SELECT and CTE solutions must match even when output columns are reordered');
+  const differentGrain = await db.query("SELECT DISTINCT customer_id, status FROM orders WHERE status = 'delivered'");
+  assert.equal(resultMatches(normalize(equivalentSelect),normalize(differentGrain)),false,'A query with a different grain and output shape must not be accepted as equivalent');
+  const duplicatePreserving = await db.query("SELECT customer_id FROM orders WHERE status = 'delivered'");
+  const duplicateLosing = await db.query("SELECT DISTINCT customer_id FROM orders WHERE status = 'delivered'");
+  assert.equal(resultMatches(normalize(duplicatePreserving),normalize(duplicateLosing)),false,'DISTINCT must not hide duplicate rows when the task expects them');
+  const alternativeJoin = await db.query("SELECT s.store_name, COUNT(*)::int AS order_count FROM stores s JOIN orders o USING (store_id) WHERE o.status = 'delivered' GROUP BY s.store_name");
+  const alternativeSubquery = await db.query("SELECT store_name, order_count FROM (SELECT store_id, COUNT(*)::int AS order_count FROM orders WHERE status = 'delivered' GROUP BY store_id) totals JOIN stores USING (store_id)");
+  assert.equal(resultMatches(normalize(alternativeJoin),normalize(alternativeSubquery)),true,'Equivalent JOIN and pre-aggregated subquery solutions must match');
+  const nullPredicate = await db.query("SELECT order_id FROM orders WHERE employee_id IS NULL ORDER BY order_id");
+  const nullSafePredicate = await db.query("SELECT order_id FROM orders WHERE employee_id IS NOT DISTINCT FROM NULL ORDER BY order_id");
+  assert.equal(resultMatches(normalize(nullPredicate,true),normalize(nullSafePredicate,true),true),true,'Equivalent NULL predicates must return the same rows and preserve requested ordering');
+  const filteredAggregate = await db.query("SELECT COUNT(*) FILTER (WHERE status = 'delivered')::int AS delivered_count FROM orders");
+  const conditionalAggregate = await db.query("SELECT SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END)::int AS delivered_count FROM orders");
+  assert.equal(resultMatches(normalize(filteredAggregate),normalize(conditionalAggregate)),true,'FILTER and conditional aggregation must match when they express the same metric');
+  const windowDirect = await db.query("SELECT order_id, ROW_NUMBER() OVER (ORDER BY created_at DESC, order_id DESC)::int AS position FROM orders ORDER BY position");
+  const windowCte = await db.query("WITH ranked_orders AS (SELECT order_id, created_at, ROW_NUMBER() OVER (ORDER BY created_at DESC, order_id DESC)::int AS position FROM orders) SELECT position, order_id FROM ranked_orders ORDER BY position");
+  assert.equal(resultMatches(normalize(windowDirect,true),normalize(windowCte,true),true),true,'Equivalent window calculations through a CTE must match with an explicit output order');
+  const customersWithDeliveredIn = await db.query("SELECT c.customer_id FROM customers c WHERE c.customer_id IN (SELECT o.customer_id FROM orders o WHERE o.status = 'delivered') ORDER BY c.customer_id");
+  const customersWithDeliveredExists = await db.query("SELECT c.customer_id FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id AND o.status = 'delivered') ORDER BY c.customer_id");
+  assert.equal(resultMatches(normalize(customersWithDeliveredIn),normalize(customersWithDeliveredExists),true),true,'IN and EXISTS must match even when the subquery contains duplicate customer IDs');
+
+  const employeesNotInNullableSet = await db.query("SELECT employee_id FROM employees WHERE employee_id NOT IN (SELECT employee_id FROM orders) ORDER BY employee_id");
+  const employeesNotExists = await db.query("SELECT e.employee_id FROM employees e WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.employee_id = e.employee_id) ORDER BY e.employee_id");
+  assert.equal(employeesNotInNullableSet.rows.length,0,'NOT IN must expose the UNKNOWN trap when its subquery contains NULL');
+  assert.equal(employeesNotExists.rows.length,1,'NOT EXISTS must still find employees with no orders');
+  assert.equal(resultMatches(normalize(employeesNotInNullableSet),normalize(employeesNotExists),true),false,'NOT IN with a nullable subquery must not be treated as equivalent to NOT EXISTS');
+  const employeesNotInNullSafe = await db.query("SELECT employee_id FROM employees WHERE employee_id NOT IN (SELECT employee_id FROM orders WHERE employee_id IS NOT NULL) ORDER BY employee_id");
+  assert.equal(resultMatches(normalize(employeesNotInNullSafe),normalize(employeesNotExists),true),true,'Filtering NULL from the NOT IN subquery must restore equivalence with NOT EXISTS');
+
+  const deliveredOrShipped = await db.query("SELECT order_id FROM orders WHERE status = 'delivered' OR status = 'shipped' ORDER BY order_id");
+  const deliveredUnionShipped = await db.query("SELECT order_id FROM orders WHERE status = 'delivered' UNION SELECT order_id FROM orders WHERE status = 'shipped' ORDER BY order_id");
+  assert.equal(resultMatches(normalize(deliveredOrShipped),normalize(deliveredUnionShipped),true),true,'OR and UNION must match for disjoint order-level predicates');
+  const customerUnion = await db.query("SELECT customer_id FROM orders WHERE status = 'delivered' UNION SELECT customer_id FROM orders WHERE status = 'shipped' ORDER BY customer_id");
+  const customerUnionAll = await db.query("SELECT customer_id FROM orders WHERE status = 'delivered' UNION ALL SELECT customer_id FROM orders WHERE status = 'shipped' ORDER BY customer_id");
+  assert.equal(resultMatches(normalize(customerUnion),normalize(customerUnionAll),true),false,'UNION and UNION ALL must remain different when customers have multiple matching orders');
+
+  const storeMetricsJoined = await db.query("SELECT s.store_id, COUNT(o.order_id)::int AS order_count, COALESCE(SUM(o.total_amount),0)::numeric AS revenue FROM stores s LEFT JOIN orders o ON o.store_id = s.store_id GROUP BY s.store_id ORDER BY s.store_id");
   const storeMetricsPreAggregated = await db.query("WITH order_metrics AS (SELECT store_id, COUNT(*)::int AS order_count, SUM(total_amount) AS revenue FROM orders GROUP BY store_id) SELECT s.store_id, COALESCE(m.order_count,0)::int AS order_count, COALESCE(m.revenue,0)::numeric AS revenue FROM stores s LEFT JOIN order_metrics m ON m.store_id = s.store_id ORDER BY s.store_id");
   assert.equal(resultMatches(normalize(storeMetricsJoined,true),normalize(storeMetricsPreAggregated,true),true),true,'LEFT JOIN aggregation and pre-aggregation must match at store grain, including stores without orders');
   const correlatedCounts = await db.query("SELECT c.customer_id, (SELECT COUNT(*)::int FROM orders o WHERE o.customer_id = c.customer_id) AS order_count FROM customers c ORDER BY c.customer_id");
