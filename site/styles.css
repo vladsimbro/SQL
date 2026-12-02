@@ -399,7 +399,7 @@ dialog::backdrop { background: #16133299; }
   .editor-head small { font-size: .7rem; }
   .task-workspace .schema-list { grid-template-columns: 1fr; }
   .button { white-space: normal; }
-} 
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
